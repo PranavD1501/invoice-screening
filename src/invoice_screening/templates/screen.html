@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Invoice Screening</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='screen.css') }}">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Invoice screening</h1>
+      <p>Review visual, text, layout, and arithmetic evidence from a single invoice.</p>
+    </header>
+    <form method="post" enctype="multipart/form-data" class="panel upload">
+      <div>
+        <label for="invoice">Invoice PDF</label>
+        <p id="requirements">One page with selectable text, up to 10 MB.</p>
+        <input id="invoice" name="invoice" type="file" accept=".pdf,application/pdf"
+               aria-describedby="requirements" required>
+      </div>
+      <button type="submit">Screen invoice</button>
+    </form>
+    {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
+    {% if result %}
+      <div class="results">
+        <section class="panel document" aria-labelledby="document-title">
+          <h2 id="document-title">Invoice preview</h2>
+          <p class="filename">{{ filename }}</p>
+          <img src="data:image/png;base64,{{ preview }}"
+               alt="Invoice preview with flagged regions outlined in orange where available">
+        </section>
+        <section aria-labelledby="results-title">
+          <div class="panel summary">
+            <h2 id="results-title">Fused review score</h2>
+            <p class="score">{{ "%.2f"|format(result.fused_score) }} <span>/ 1.00</span></p>
+            <p>Equal-weight average of available checks.</p>
+          </div>
+          <div class="branches">
+            {% for name, branch in result.branches.items() %}
+              <article class="panel branch">
+                <div class="branch-heading">
+                  <h3>{{ name|capitalize }}</h3>
+                  {% if branch.score is none %}
+                    <span class="status">Inconclusive</span>
+                  {% else %}
+                    <span class="status{% if branch.score %} flagged{% endif %}">
+                      {{ "%.2f"|format(branch.score) }} / 1.00
+                    </span>
+                  {% endif %}
+                </div>
+                {% if branch.evidence %}
+                  <ul>
+                    {% for evidence in branch.evidence %}<li>{{ evidence.message }}</li>{% endfor %}
+                  </ul>
+                {% else %}
+                  <p>No issues flagged.</p>
+                {% endif %}
+              </article>
+            {% endfor %}
+          </div>
+        </section>
+      </div>
+    {% endif %}
+  </main>
+</body>
+</html>

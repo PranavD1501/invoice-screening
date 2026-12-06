@@ -1,0 +1,23 @@
+[build-system]
+requires = ["setuptools>=61"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "invoice-screening"
+version = "0.1.0"
+description = "Multimodal invoice fraud-risk screening"
+requires-python = ">=3.10"
+
+[project.optional-dependencies]
+pdf = ["PyMuPDF>=1.24"]
+web = ["PyMuPDF>=1.24", "Flask>=3.0"]
+
+[project.scripts]
+invoice-screening = "invoice_screening.cli:main"
+invoice-screening-web = "invoice_screening.web:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+invoice_screening = ["templates/*.html", "static/*.css"]

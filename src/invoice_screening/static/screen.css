@@ -1,0 +1,62 @@
+:root {
+  font-family: "Segoe UI", sans-serif;
+  color: #172b2b;
+  background: #f2f5f3;
+  line-height: 1.5;
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(1120px, calc(100% - 2rem)); margin: 3rem auto; }
+header { margin-bottom: 1.5rem; }
+h1, h2, h3, p { margin: 0; }
+h1 { font-size: clamp(2rem, 6vw, 3.25rem); line-height: 1.15; letter-spacing: -.05em; }
+h2 { font-size: 1.15rem; }
+h3 { font-size: 1rem; }
+p, li { color: #435754; }
+header p { margin-top: .6rem; }
+
+.panel {
+  padding: 1.25rem;
+  background: #fff;
+  border: 1px solid #d6e1dc;
+  border-radius: .85rem;
+}
+
+.upload { display: flex; justify-content: space-between; align-items: end; gap: 1rem; }
+label { display: block; font-weight: 700; }
+.upload p { font-size: .9rem; margin: .2rem 0 .65rem; }
+input { max-width: 100%; font: inherit; }
+button {
+  cursor: pointer;
+  border: 0;
+  border-radius: .55rem;
+  padding: .7rem 1.1rem;
+  background: #075c4c;
+  color: #fff;
+  font: inherit;
+  font-weight: 650;
+  white-space: nowrap;
+}
+button:hover { background: #06483c; }
+:focus-visible { outline: 2px solid #075c4c; outline-offset: 4px; }
+.error { margin-top: 1rem; padding: .8rem 1rem; background: #fff0e9; color: #842d12; border-radius: .55rem; }
+.results { display: grid; grid-template-columns: minmax(0, 1.16fr) minmax(0, 1fr); gap: 1rem; margin-top: 1rem; align-items: start; }
+.filename { margin: .2rem 0 .8rem; overflow-wrap: anywhere; }
+.document img { display: block; width: 100%; border: 1px solid #d6e1dc; }
+.summary { background: #e2f2ea; border-color: #c5e2d5; }
+.score { color: #074d40; font-size: 2.6rem; font-weight: 750; line-height: 1.2; margin: .35rem 0; }
+.score span { font-size: 1rem; font-weight: 500; }
+.branches { display: grid; gap: .6rem; margin-top: .75rem; }
+.branch { padding: .8rem 1rem; }
+.branch-heading { display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.status { font-size: .85rem; font-weight: 650; padding: .15rem .55rem; border-radius: .4rem; background: #eaf0ed; }
+.flagged { background: #fff0e3; color: #883b0f; }
+.branch p, .branch ul { margin: .3rem 0 0; font-size: .92rem; }
+.branch ul { padding-left: 1.2rem; }
+
+@media (max-width: 720px) {
+  main { margin: 1.5rem auto; }
+  .upload { flex-direction: column; align-items: start; }
+  .results { grid-template-columns: 1fr; }
+}
