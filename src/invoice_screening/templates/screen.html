@@ -10,7 +10,7 @@
   <nav class="topbar" aria-label="Workspace">
     <div class="shell topbar-inner">
       <a class="brand" href="{{ url_for('index') }}"><span class="brand-icon" aria-hidden="true">▤</span> Invoice Screening</a>
-      <span class="environment">BE project demo</span>
+      <span class="environment">{{ "Trained-model demo" if learned else "Rule-based baseline" }}</span>
     </div>
   </nav>
   <main class="shell">
@@ -21,7 +21,7 @@
       </div>
       <form method="post" enctype="multipart/form-data" class="upload">
         <label for="invoice">Invoice PDF</label>
-        <p id="requirements">One page with selectable text · up to 10 MB</p>
+        <p id="requirements">{{ "One page, including scanned PDFs" if ocr_enabled else "One page with selectable text" }} · up to 10 MB</p>
         <input id="invoice" name="invoice" type="file" accept=".pdf,application/pdf"
                aria-describedby="requirements" required>
         <button type="submit">Screen invoice <span aria-hidden="true">→</span></button>
@@ -30,7 +30,7 @@
     {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
     {% if result %}
       {% set scored = result.branches.values() | rejectattr("score", "none") | list %}
-      {% set flagged = scored | selectattr("score") | list %}
+      {% set flagged = scored | selectattr("score", "ge", 0.5) | list %}
       <div class="results">
         <section class="panel document" aria-labelledby="document-title">
           <header class="document-header">
@@ -53,7 +53,7 @@
               <h2 id="results-title">Fused review score</h2>
               <p class="sr-only">{{ "%.2f"|format(result.fused_score) }} out of 1.00</p>
               <p class="summary-count">{{ flagged | length }} of {{ scored | length }} available checks flagged</p>
-              <p>Equal-weight average of available checks.</p>
+              <p>{{ "Learned static fusion of the four module scores." if learned else "Equal-weight average of available checks." }}</p>
             </div>
           </div>
           <h2 class="checks-title">Module evidence</h2>
@@ -67,7 +67,7 @@
                   {% if branch.score is none %}
                     <span class="status">Inconclusive</span>
                   {% else %}
-                    <span class="status{% if branch.score %} flagged{% endif %}">
+                    <span class="status{% if branch.score >= 0.5 %} flagged{% endif %}">
                       <span aria-hidden="true"></span>{{ "%.2f"|format(branch.score) }} / 1.00
                     </span>
                   {% endif %}

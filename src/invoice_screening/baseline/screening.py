@@ -138,16 +138,21 @@ def screen_pdf(path: str) -> ScreeningResult:
         return screen_page(page)
 
 
-def screen_page(page) -> ScreeningResult:
-    """Run all baseline branches on an open invoice page."""
+def extract_pdf_lines(page) -> list[Line]:
+    """Read text and line coordinates from the PDF text layer."""
     import pymupdf
 
     text_flags = pymupdf.TEXTFLAGS_DICT & ~pymupdf.TEXT_PRESERVE_IMAGES
-    lines = [
+    return [
         Line(" ".join(span["text"].strip() for span in line["spans"]), tuple(line["bbox"]))
         for block in page.get_text("dict", flags=text_flags)["blocks"]
         for line in block.get("lines", [])
     ]
+
+
+def screen_page(page) -> ScreeningResult:
+    """Run all baseline branches on an open invoice page."""
+    lines = extract_pdf_lines(page)
     if not any(line.text.strip() for line in lines):
         raise ValueError("This baseline requires a PDF with extractable text.")
     fields = extract_fields(lines)

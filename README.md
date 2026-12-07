@@ -2,7 +2,33 @@
 
 This BE project screens single-page English-language invoices for field tampering and internal inconsistencies. It produces evidence for human review. The preliminary demo implements visual, text, layout, and logic checks with static fusion. The final system will compare trained branches and adaptive fusion against fixed baselines.
 
-## Run the four-branch baseline
+## Run the small trained-model demo
+
+This mode uses a frozen ImageNet ResNet-18 with a trained classifier over amount-row crops, frozen MiniLM embeddings plus a field-validation feature with a trained text classifier, an eight-unit MLP for layout, and decimal arithmetic for logic. A logistic regression learns static fusion on a different synthetic template from the branch models. The results are review scores for the controlled demo.
+
+```powershell
+python -m pip install -r requirements.txt
+python scripts/train_demo_models.py
+python -m invoice_screening.web --port 8001 --model-dir artifacts/demo-models
+```
+
+Open http://127.0.0.1:8001 and upload a one-page invoice PDF. First-time training may download ResNet-18 and MiniLM weights. The trainer uses 64 synthetic examples for the branches, 16 for fusion, and 16 on a separate held-out template for a smoke evaluation. Load model files you trained locally.
+
+The default extraction uses the PDF text layer. To try the same trained heads on a scanned PDF, enable PaddleOCR. The first run downloads the OCR models, and OCR adds CPU processing time per page.
+
+```powershell
+python -m pip install -e ".[ocr]"
+python -m invoice_screening.web --port 8001 --ocr --model-dir artifacts/demo-models
+```
+
+To train and evaluate directly on OCR-derived features, use a separate model directory:
+
+```powershell
+python scripts/train_demo_models.py --ocr --output artifacts/demo-models-ocr
+python -m invoice_screening.web --port 8001 --ocr --model-dir artifacts/demo-models-ocr
+```
+
+## Run the rule-based baseline
 
 To open the local interface:
 

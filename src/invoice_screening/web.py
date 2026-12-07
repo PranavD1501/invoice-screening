@@ -2,7 +2,7 @@
 
 import argparse
 from base64 import b64encode
-from pathlib import PureWindowsPath
+from pathlib import Path, PureWindowsPath
 
 import pymupdf
 from flask import Flask, render_template, request
@@ -11,6 +11,12 @@ from invoice_screening.baseline.screening import open_invoice, screen_page
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 10 * 1024 * 1024
+
+
+@app.context_processor
+def screening_mode():
+    model = app.config.get("LEARNED_SCREENING")
+    return {"learned": model is not None, "ocr_enabled": model is not None and model.ocr is not None}
 
 
 @app.errorhandler(413)
@@ -29,9 +35,10 @@ def index():
 
     try:
         with open_invoice(upload.read()) as page:
-            result = screen_page(page)
+            model = app.config.get("LEARNED_SCREENING")
+            result = model.screen(page) if model else screen_page(page)
             for branch in result.branches.values():
-                if not branch.score:
+                if branch.score is None or branch.score < 0.5:
                     continue
                 for evidence in branch.evidence:
                     if evidence.box is not None:
@@ -56,8 +63,19 @@ def index():
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--model-dir", type=Path, help="Load locally trained demo models")
+    parser.add_argument("--ocr", action="store_true", help="Use PaddleOCR with the trained model demo")
     args = parser.parse_args()
-    app.run(host="127.0.0.1", port=args.port)
+    if args.ocr and not args.model_dir:
+        parser.error("--ocr requires --model-dir")
+    if args.model_dir:
+        import torch
+
+        from invoice_screening.learned import LearnedScreening
+
+        torch.set_num_threads(2)
+        app.config["LEARNED_SCREENING"] = LearnedScreening(args.model_dir, args.ocr)
+    app.run(host="127.0.0.1", port=args.port, threaded=False)
 
 
 if __name__ == "__main__":
