@@ -7,48 +7,76 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='screen.css') }}">
 </head>
 <body>
-  <main>
-    <header>
-      <h1>Invoice screening</h1>
-      <p>Review visual, text, layout, and arithmetic evidence from a single invoice.</p>
-    </header>
-    <form method="post" enctype="multipart/form-data" class="panel upload">
-      <div>
+  <nav class="topbar" aria-label="Workspace">
+    <div class="shell topbar-inner">
+      <a class="brand" href="{{ url_for('index') }}"><span class="brand-icon" aria-hidden="true">▤</span> Invoice Screening</a>
+      <span class="environment">BE project demo</span>
+    </div>
+  </nav>
+  <main class="shell">
+    <header class="hero">
+      <div class="hero-copy">
+        <h1>Review an invoice</h1>
+        <p>See what the visual, text, layout, and logic checks find, and how they contribute to the fused review score.</p>
+      </div>
+      <form method="post" enctype="multipart/form-data" class="upload">
         <label for="invoice">Invoice PDF</label>
-        <p id="requirements">One page with selectable text, up to 10 MB.</p>
+        <p id="requirements">One page with selectable text · up to 10 MB</p>
         <input id="invoice" name="invoice" type="file" accept=".pdf,application/pdf"
                aria-describedby="requirements" required>
-      </div>
-      <button type="submit">Screen invoice</button>
-    </form>
+        <button type="submit">Screen invoice <span aria-hidden="true">→</span></button>
+      </form>
+    </header>
     {% if error %}<p class="error" role="alert">{{ error }}</p>{% endif %}
     {% if result %}
+      {% set scored = result.branches.values() | rejectattr("score", "none") | list %}
+      {% set flagged = scored | selectattr("score") | list %}
       <div class="results">
         <section class="panel document" aria-labelledby="document-title">
-          <h2 id="document-title">Invoice preview</h2>
-          <p class="filename">{{ filename }}</p>
-          <img src="data:image/png;base64,{{ preview }}"
-               alt="Invoice preview with flagged regions outlined in orange where available">
-        </section>
-        <section aria-labelledby="results-title">
-          <div class="panel summary">
-            <h2 id="results-title">Fused review score</h2>
-            <p class="score">{{ "%.2f"|format(result.fused_score) }} <span>/ 1.00</span></p>
-            <p>Equal-weight average of available checks.</p>
+          <header class="document-header">
+            <h2 id="document-title">Invoice preview</h2>
+            <p class="filename">{{ filename }}</p>
+          </header>
+          <div class="document-stage">
+            <img src="data:image/png;base64,{{ preview }}"
+                 alt="Invoice preview with flagged regions outlined in orange where available">
           </div>
+          <p class="legend"><span aria-hidden="true"></span> Orange outlines mark flagged regions when a location is available.</p>
+        </section>
+        <section class="report" aria-labelledby="results-title">
+          <div class="summary">
+            <div class="gauge" style="--progress: {{ result.fused_score * 100 }}%" aria-hidden="true">
+              <strong>{{ "%.2f"|format(result.fused_score) }}</strong>
+              <span>out of 1.00</span>
+            </div>
+            <div>
+              <h2 id="results-title">Fused review score</h2>
+              <p class="sr-only">{{ "%.2f"|format(result.fused_score) }} out of 1.00</p>
+              <p class="summary-count">{{ flagged | length }} of {{ scored | length }} available checks flagged</p>
+              <p>Equal-weight average of available checks.</p>
+            </div>
+          </div>
+          <h2 class="checks-title">Module evidence</h2>
           <div class="branches">
+            {% set icons = {"visual": "◉", "text": "Aa", "layout": "▦", "logic": "∑"} %}
             {% for name, branch in result.branches.items() %}
-              <article class="panel branch">
+              <article class="panel branch branch-{{ name }}">
                 <div class="branch-heading">
+                  <span class="branch-icon" aria-hidden="true">{{ icons[name] }}</span>
                   <h3>{{ name|capitalize }}</h3>
                   {% if branch.score is none %}
                     <span class="status">Inconclusive</span>
                   {% else %}
                     <span class="status{% if branch.score %} flagged{% endif %}">
-                      {{ "%.2f"|format(branch.score) }} / 1.00
+                      <span aria-hidden="true"></span>{{ "%.2f"|format(branch.score) }} / 1.00
                     </span>
                   {% endif %}
                 </div>
+                {% if branch.score is not none %}
+                  <div class="score-track" aria-hidden="true">
+                    <div style="width: {{ branch.score * 100 }}%"></div>
+                  </div>
+                {% endif %}
                 {% if branch.evidence %}
                   <ul>
                     {% for evidence in branch.evidence %}<li>{{ evidence.message }}</li>{% endfor %}
